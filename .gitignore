@@ -1,0 +1,6 @@
+.venv/
+data/
+resultados/
+engine/build/
+.DS_Store
+__pycache__/
