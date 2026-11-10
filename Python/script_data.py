@@ -31,7 +31,7 @@ END       = "2025-01-01"   # el end de yfinance es exclusivo: cierra en 2024-12-
 BENCHMARK = "SPY"
 LOTE      = 50             # tickers por lote
 PAUSA     = 1.0           # segundos entre lotes (cortesia con Yahoo)
-SNAPSHOT_UNIVERSO = "2026-10-06"   # fecha de la lista del paso 1 (ancla survivorship)
+SNAPSHOT_UNIVERSO = "2026-11-10"   # fecha de la lista del paso 1 (ancla survivorship)
 
 # yfinance con pandas 3.0 escupe avisos de deprecacion inofensivos. Los callamos
 # para no ensuciar la consola; no afectan a los datos descargados.
