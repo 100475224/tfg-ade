@@ -8,13 +8,16 @@ Coste = c * suma |peso objetivo - peso derivado|. La liquidez rinde el tipo publ
 """
 import numpy as np
 import pandas as pd
+import os
+RES = os.environ.get("RES", "resultados/oficial")
+DATA = os.environ.get("DATA", "data")
 
 D, COST = 252, 10 / 10000
-P = pd.read_csv("data/clean/prices.csv", parse_dates=["Date"], index_col="Date")
+P = pd.read_csv(f"{DATA}/clean/prices.csv", parse_dates=["Date"], index_col="Date")
 dates = P.index
 px = P.to_numpy()
 ret = px / np.vstack([np.full(px.shape[1], np.nan), px[:-1]]) - 1   # NaN si falta hoy o ayer
-rate = pd.read_csv("data/clean/riskfree.csv", parse_dates=["Date"], index_col="Date")["DTB3"].ffill()
+rate = pd.read_csv(f"{DATA}/clean/riskfree.csv", parse_dates=["Date"], index_col="Date")["DTB3"].ffill()
 rfd = ((1 + rate.shift(1) / 100) ** (1 / D) - 1).reindex(dates).to_numpy()
 
 pos = pd.Series(np.arange(len(dates)), index=dates)
@@ -72,8 +75,8 @@ def metrics(r, rf):
             "Sharpe": exc.mean() / exc.std(ddof=1) * np.sqrt(D),
             "perdida maxima": (curve / np.maximum.accumulate(curve) - 1).min()}
 
-m = pd.read_csv("resultados/metrics.csv")
-curves = pd.read_csv("resultados/curves.csv", parse_dates=["date"])
+m = pd.read_csv(f"{RES}/metrics.csv")
+curves = pd.read_csv(f"{RES}/curves.csv", parse_dates=["date"])
 cols = {"rentabilidad anual": "cagr", "volatilidad": "volatility", "Sharpe": "sharpe", "perdida maxima": "max_drawdown"}
 
 def compare(name, mine, rf, row, eng_curve=None):

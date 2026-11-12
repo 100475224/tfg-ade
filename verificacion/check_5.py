@@ -7,14 +7,17 @@ choices.csv y la curva encadenada 2008-2024 con curves.csv.
 """
 import numpy as np
 import pandas as pd
+import os
+RES = os.environ.get("RES", "resultados/oficial")
+DATA = os.environ.get("DATA", "data")
 
 D, COST = 252, 10 / 10000
-P = pd.read_csv("data/clean/prices.csv", parse_dates=["Date"], index_col="Date")
+P = pd.read_csv(f"{DATA}/clean/prices.csv", parse_dates=["Date"], index_col="Date")
 dates = P.index
 px = P.to_numpy()
 nA = px.shape[1]
 ret = px / np.vstack([np.full(nA, np.nan), px[:-1]]) - 1
-rate = pd.read_csv("data/clean/riskfree.csv", parse_dates=["Date"], index_col="Date")["DTB3"].ffill()
+rate = pd.read_csv(f"{DATA}/clean/riskfree.csv", parse_dates=["Date"], index_col="Date")["DTB3"].ffill()
 rfd = ((1 + rate.shift(1) / 100) ** (1 / D) - 1).reindex(dates).to_numpy()
 pos = pd.Series(np.arange(len(dates)), index=dates)
 month_end = pos.groupby([dates.year, dates.month]).max().to_numpy()
@@ -109,14 +112,14 @@ def choose(fam, year):
 years = range(2008, 2025)
 mine = {fam: {y: choose(fam, y) for y in years} for fam in ("Crossover", "Momentum")}
 
-ch = pd.read_csv("resultados/choices.csv")
+ch = pd.read_csv(f"{RES}/choices.csv")
 print("\ncolumnas de choices.csv:", list(ch.columns))
 q = ch.copy()
 if "scenario" in q: q = q[q["scenario"] == "main"]
 if "cost_bp" in q: q = q[q["cost_bp"] == 10]
 ycol = next((c for c in q.columns if "year" in c.lower()), None)
 lcol = next((c for c in q.columns if q[c].astype(str).str.contains(r"MA\(|MOM\(").any()), None)
-curves = pd.read_csv("resultados/curves.csv", parse_dates=["date"])
+curves = pd.read_csv(f"{RES}/curves.csv", parse_dates=["date"])
 
 for fam in ("Crossover", "Momentum"):
     print(f"\n=== {fam}: eleccion de parametros, propia frente al motor ===")

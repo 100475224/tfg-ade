@@ -5,12 +5,15 @@
 """
 import numpy as np
 import pandas as pd
+import os
+RES = os.environ.get("RES", "resultados/oficial")
+DATA = os.environ.get("DATA", "data")
 
 D = 252
-spy = pd.read_csv("data/clean/benchmark.csv", parse_dates=["Date"], index_col="Date")["SPY"]
-rate = pd.read_csv("data/clean/riskfree.csv", parse_dates=["Date"], index_col="Date")["DTB3"].ffill()
-curves = pd.read_csv("resultados/curves.csv", parse_dates=["date"])
-m = pd.read_csv("resultados/metrics.csv")
+spy = pd.read_csv(f"{DATA}/clean/benchmark.csv", parse_dates=["Date"], index_col="Date")["SPY"]
+rate = pd.read_csv(f"{DATA}/clean/riskfree.csv", parse_dates=["Date"], index_col="Date")["DTB3"].ffill()
+curves = pd.read_csv(f"{RES}/curves.csv", parse_dates=["date"])
+m = pd.read_csv(f"{RES}/metrics.csv")
 
 def full_row(arm, cost):
     q = m[(m.scenario == "main") & (m.arm == arm) & (m.cost_bp == cost)]
@@ -47,7 +50,7 @@ for arm, cost in [("Control", 10), ("Momentum", 10), ("Crossover", 10), ("SPY", 
     print(f"  {arm:10s} rentabilidad anual {row.cagr:.2%}  ->  1.000 USD se convierten en {1000 * (1 + row.cagr) ** (row.n / D):,.0f} USD")
 
 # --- 3. Cruce de medias a mano ---
-p = pd.read_csv("data/clean/prices.csv", parse_dates=["Date"], index_col="Date")["AAPL"].dropna()
+p = pd.read_csv(f"{DATA}/clean/prices.csv", parse_dates=["Date"], index_col="Date")["AAPL"].dropna()
 junio = p[(p.index.year == 2015) & (p.index.month == 6)]
 d = junio.index[-1]
 hist = p[:d]
@@ -56,6 +59,6 @@ print(f"\n=== 3. Cruce de medias MA(10,100) para AAPL, decision del {d.date()} =
 print(f"  media de las ultimas 10 sesiones:  {ma10:.4f}")
 print(f"  media de las ultimas 100 sesiones: {ma100:.4f}")
 print("  senal:", "COMPRA (la rapida esta por encima)" if ma10 > ma100 else "LIQUIDEZ (la rapida no supera a la lenta)")
-out = "resultados/verificacion/aapl_ultimas_100_sesiones_2015-06.csv"
+out = f"{RES}/verificacion/aapl_ultimas_100_sesiones_2015-06.csv"
 hist.iloc[-100:].rename("AdjClose").to_csv(out, sep=";", decimal=",")
 print(f"  precios para comprobarlo en Excel: {out}")
