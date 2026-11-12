@@ -7,7 +7,6 @@ Salida en resultados/oficial/informe/tablas_extra/ (separador ";", coma decimal,
 from pathlib import Path
 import pandas as pd
 
-ORIG = Path.home() / "Documents/UNIVERSIDAD/TFGs/TFG_ADE"
 OUT = Path("resultados/oficial/informe/tablas_extra")
 OUT.mkdir(parents=True, exist_ok=True)
 SECTOR = {"Communication Services": "Servicios de comunicación", "Consumer Discretionary": "Consumo discrecional",
@@ -22,7 +21,7 @@ def save(df, name, nota):
     df.to_csv(OUT / name, sep=";", index=False, encoding="utf-8-sig")
     print(f"\n=== {name} ===\n{df.to_string(index=False)}\n{nota}")
 
-uni = pd.read_csv(ORIG / "Python/sp500_universe.csv").set_index("symbol")
+uni = pd.read_csv("congelado/sp500_universe_2026-10-06.csv").set_index("symbol")
 
 # A. Exclusiones
 PROBLEMA = {

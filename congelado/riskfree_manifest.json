@@ -1,0 +1,25 @@
+{
+  "descargado_utc": "2026-10-29T17:42:14.827993+00:00",
+  "fuente": "FRED, Federal Reserve Bank of St. Louis",
+  "serie": "DTB3",
+  "descripcion": "3-Month Treasury Bill Secondary Market Rate, Discount Basis",
+  "unidades": "% anual, base de descuento bancario, sin ajuste estacional",
+  "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3&cosd=2005-01-01&coed=2024-12-31",
+  "periodo": {
+    "start": "2005-01-01",
+    "end_inclusivo": "2024-12-31"
+  },
+  "sha256": "df78b16e2fdb51283eac96b1a4908dc3f8c8f125107b0f4b85ea03b84852b445",
+  "n_bytes": 82650,
+  "versiones": {
+    "python": "3.14.5",
+    "pandas": "3.0.6",
+    "requests": "2.34.2"
+  },
+  "rango_real": {
+    "primera_fecha": "2005-01-03",
+    "ultima_fecha": "2024-12-31",
+    "n_filas": 5217,
+    "n_sin_dato_en_origen": 213
+  }
+}
