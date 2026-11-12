@@ -73,3 +73,46 @@ C = pd.DataFrame({"Sector GICS": g.index, "Acciones": g.n.values, "Peso en el un
                   "Cotizan desde enero de 2005": g.desde_2005.values})
 C.loc[len(C)] = ["Total", g.n.sum(), "100,0 %", g.desde_2005.sum()]
 save(C, "tC_universo_por_sector.csv", "Fuente: elaboración propia con datos de Wikipedia (lista del S&P 500 a 6-10-2026) y Yahoo Finance.")
+
+# D. Verificacion independiente del motor (salidas de verificacion/check_*.py sobre los datos oficiales)
+import re
+
+V = Path("resultados/oficial/verificacion")
+SUP = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+def secciones(nombre):
+    partes = re.split(r"^=== (.+?) ===$", (V / nombre).read_text(), flags=re.M)
+    return {partes[i]: partes[i + 1] for i in range(1, len(partes), 2)}
+
+def bloque(secs, inicio):
+    return next(v for k, v in secs.items() if k.startswith(inicio))
+
+def maxdif(txt):
+    vals = [abs(float(x)) for x in re.findall(r"diferencia\s+(-?[\d.]+e[-+]?\d+)", txt)]
+    vals += [float(x) for x in re.findall(r"diferencia diaria maxima[^0-9]*([\d.]+e[-+]?\d+)", txt)]
+    mant, exp = f"{max(vals):.1e}".split("e")
+    return f"{mant.replace('.', ',')} × 10{str(int(exp)).translate(SUP)}"
+
+def elecciones(txt):
+    return f"{17 - int(re.search(r'elecciones distintas: (\d+)', txt).group(1))} de 17"
+
+s13, s4, s5 = secciones("check_1_3.txt"), secciones("check_4.txt"), secciones("check_5.txt")
+sw = pd.read_csv("resultados/oficial/metrics.csv")
+sw = sw[(sw.scenario == "sweep") & (sw.cost_bp == 10)]
+sw = sw[sw.n == sw.n.max()]
+ma = sw[sw.astype(str).apply(lambda c: c.str.contains("MA(10,100)", regex=False)).any(axis=1)].iloc[0]
+filas = [
+    ("SPY", "Rentabilidad diaria y medidas desde los precios", tfg["SPY"], maxdif(bloque(s13, "1.")), "n.a."),
+    ("Cartera de control", "Elegibilidad, pesos, deriva, costes y liquidez", tfg["Control"], maxdif(bloque(s4, "4a")), "n.a."),
+    ("Cruce de medias MA(10,100) fijo", "Señal de medias y parte fija por acción", ma, maxdif(bloque(s4, "4b")), "n.a."),
+    ("Cruce de medias (walk-forward)", "Elección anual de parámetros y curva encadenada", tfg["Crossover"],
+     maxdif(bloque(s5, "Crossover")), elecciones(bloque(s5, "Crossover"))),
+    ("Momentum (walk-forward)", "Ranking, tercio superior, elección anual y curva", tfg["Momentum"],
+     maxdif(bloque(s5, "Momentum")), elecciones(bloque(s5, "Momentum"))),
+]
+D = pd.DataFrame([{"Cartera reconstruida": a, "Qué se comprueba": b, "Rentabilidad anual": num(r.cagr, pct=True),
+                   "Sharpe": num(r.sharpe), "Diferencia máxima con el motor": d, "Elecciones de parámetros iguales": e}
+                  for a, b, r, d, e in filas])
+save(D, "tD_verificacion.csv",
+     "Reconstrucción independiente en Python de las carteras del motor en C++, 2008-2024, 10 pb por lado (SPY sin coste). "
+     "La diferencia máxima es la mayor discrepancia en la rentabilidad diaria o en las medidas. Fuente: elaboración propia.")
