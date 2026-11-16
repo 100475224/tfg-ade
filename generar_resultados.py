@@ -30,6 +30,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from matplotlib.legend_handler import HandlerTuple  # noqa: E402
 from matplotlib.ticker import FuncFormatter  # noqa: E402
 
 DAYS = 252
@@ -379,18 +380,26 @@ def legend_below(fig, ax, ncol=4):
 
 
 def f_anual(m, out, cost):
+    """Barras de la diferencia anual con SPY: por encima de cero, la cartera gana a SPY ese año."""
     years = sorted(m[(m.scenario == "main") & (m.scope == "year")].label.astype(int).unique())
+    spy = [pick(m, "main", "SPY", cost, "year", yr).cagr for yr in years]
     fig, ax = plt.subplots(figsize=(5.9, 3.0))
-    for a in ARMS:
-        y = [100 * pick(m, "main", a, cost, "year", yr).cagr for yr in years]
-        ax.plot(years, y, STYLE[a], color=COLOR[a], marker=MARK[a], ms=3.5, label=NAMES[a])
+    width = 0.27
+    x = np.array(years)
+    for i, a in enumerate(ARMS[:3]):
+        d = [100 * (pick(m, "main", a, cost, "year", yr).cagr - s) for yr, s in zip(years, spy)]
+        ax.bar(x + (i - 1) * width, d, width * 0.9, color=COLOR[a], label=NAMES[a],
+               hatch={"Crossover": "", "Momentum": "//", "Control": ".."}[a], edgecolor="white", linewidth=0.4)
     ax.axhline(0, color="#52514e", lw=0.6)
-    ax.set_ylabel("Rentabilidad anual (%)")
+    ax.set_ylabel("Diferencia con SPY (puntos)")
     comma_axis(ax)
     ax.set_xticks(years[::2])
+    ax.grid(axis="x", visible=False)
     fig.tight_layout(rect=(0, 0.08, 1, 1))
-    legend_below(fig, ax)
-    out.figure(fig, "rentabilidad_anual", f"Rentabilidad de cada año natural, anchored 2008-2024, con costes de {cost} pb por lado.")
+    legend_below(fig, ax, ncol=3)
+    out.figure(fig, "diferencia_anual_spy",
+               f"Diferencia entre la rentabilidad de cada año natural y la de SPY, anchored 2008-2024, con costes de {cost} pb por lado.",
+               "Una barra por encima de cero indica que la cartera supera a SPY ese año.")
 
 
 def f_costes(m, out, costs):
@@ -496,6 +505,9 @@ def f_excepciones(p, out, cost):
     fig, ax = plt.subplots(figsize=(5.9, 3.0))
     width = 0.34
     x = np.arange(len(groups))
+    exp = [p[(p.scenario == "main") & (p.arm == "Crossover") & np.isclose(p.cost_bp, cost) & (p.method == m_) &
+             np.isclose(p.confidence, c_)].iloc[0].expected for m_, c_, _ in groups]
+    labels = []
     for i, a in enumerate(arms):
         vals = []
         for method, conf, _ in groups:
@@ -504,12 +516,13 @@ def f_excepciones(p, out, cost):
             vals.append(q)
         bars = ax.bar(x + (i - 0.5) * width, [v.exceptions for v in vals], width * 0.9, color=COLOR[a],
                       hatch="" if a == "Crossover" else "//", edgecolor="white", linewidth=0.5, label=NAMES[a])
-        for b, v in zip(bars, vals):
-            ax.text(b.get_x() + b.get_width() / 2, v.exceptions + 2, num(v.z, 1), ha="center", fontsize=6.5)
-    exp = [p[(p.scenario == "main") & (p.arm == "Crossover") & np.isclose(p.cost_bp, cost) & (p.method == m_) &
-             np.isclose(p.confidence, c_)].iloc[0].expected for m_, c_, _ in groups]
+        labels += [(b.get_x() + b.get_width() / 2, max(v.exceptions, e), v.z) for b, v, e in zip(bars, vals, exp)]
     ax.scatter(x, exp, marker="_", s=700, color="black", linewidths=1.6, zorder=5, label="Esperadas")
-    ax.set_ylim(0, max(max(exp), ax.get_ylim()[1]) * 1.12)
+    top = max(max(exp), max(l[1] for l in labels)) * 1.15
+    ax.set_ylim(0, top)
+    # La etiqueta va por encima de lo más alto, la barra o la marca de las esperadas, para que no se pisen.
+    for xb, yb, z in labels:
+        ax.text(xb, yb + 0.02 * top, f"z = {num(z, 2)}", ha="center", va="bottom", fontsize=6.5)
     ax.set_xticks(x)
     ax.set_xticklabels([g[2] for g in groups])
     ax.set_ylabel(f"Excepciones ({num(vals[0].n, 0)} sesiones)")
@@ -518,7 +531,7 @@ def f_excepciones(p, out, cost):
     h, l = ax.get_legend_handles_labels()
     fig.legend(h, l, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.02), handlelength=1.6, scatterpoints=1, markerscale=0.35)
     out.figure(fig, "excepciones_var", f"Excepciones del VaR fuera de muestra frente a las esperadas, con costes de {cost} pb por lado.",
-               "Sobre cada barra, el estadístico z del contraste. Un z mayor que 2 indica que el VaR infravalora el riesgo.")
+               "Sobre cada barra, el estadístico z del contraste binomial. Un z mayor que 2 indica que el VaR infravalora el riesgo.")
 
 
 def exc_year(e, cost, arm, method, conf):
@@ -642,17 +655,26 @@ def f_pruebas(rows, out, cost):
     d = np.array([100 * q["diff"] for q in rows])[::-1]
     lo = np.array([100 * q["lo"] for q in rows])[::-1]
     hi = np.array([100 * q["hi"] for q in rows])[::-1]
-    ax.hlines(y, lo, hi, color="#52514e", lw=1.4)
-    ax.scatter(d, y, color="#3b3a37", s=26, zorder=3)
+    # Significativa si el intervalo no contiene el cero, el mismo criterio que la columna "IC excluye 0" de la tabla.
+    sig = [(q["lo"] > 0 or q["hi"] < 0) for q in rows][::-1]
+    dark, light = "#3b3a37", "#a3a29d"
+    for yi, di, l_, h_, s in zip(y, d, lo, hi, sig):
+        c = dark if s else light
+        ax.hlines(yi, l_, h_, color=c, lw=1.6 if s else 1.2)
+        ax.scatter(di, yi, s=28, zorder=3, facecolors=c if s else "white", edgecolors=c, linewidths=1.2)
     ax.axvline(0, color="#52514e", lw=0.8, ls="--")
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=7.5)
     ax.set_xlabel("Diferencia de rentabilidad anualizada (puntos)")
     comma_axis(ax, "x", 0)
     ax.grid(axis="y", visible=False)
-    fig.tight_layout()
+    handles = [plt.Line2D([], [], color=dark, lw=1.6, marker="o", ms=5, label="IC al 95 % excluye el 0 (significativa)"),
+               plt.Line2D([], [], color=light, lw=1.2, marker="o", ms=5, mfc="white", label="IC al 95 % incluye el 0")]
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(0.5, -0.02))
     out.figure(fig, "pruebas_diferencias", f"Diferencia de rentabilidad anualizada entre carteras con su intervalo de confianza al 95 %, con costes de {cost} pb por lado.",
-               "El punto es la diferencia de CAGR y la barra el intervalo del bootstrap por bloques.")
+               "El punto es la diferencia de CAGR y la barra el intervalo del bootstrap por bloques. "
+               "En oscuro, las diferencias significativas.")
 
 
 def curves_for(curves, scenario, cost):
@@ -666,10 +688,18 @@ def curves_for(curves, scenario, cost):
     return pd.DataFrame(rows)
 
 
+BEAR_COLOR, BEAR_ALPHA, BEAR_LABEL = "#e4e3df", 0.7, "Mercado bajista de SPY"
+
+
 def shade_bears(ax, m, cost):
     segs = m[(m.scenario == "main") & (m.arm == "Control") & np.isclose(m.cost_bp, cost) & (m.scope == "bear")]
     for _, s in segs.iterrows():
-        ax.axvspan(pd.Timestamp(s.first_date), pd.Timestamp(s.last_date), color="#e4e3df", alpha=0.7, lw=0, zorder=0)
+        ax.axvspan(pd.Timestamp(s.first_date), pd.Timestamp(s.last_date), color=BEAR_COLOR, alpha=BEAR_ALPHA, lw=0, zorder=0)
+
+
+def bear_patch():
+    """Muestra de la leyenda para las zonas de mercado bajista, con el mismo color que las bandas."""
+    return plt.Rectangle((0, 0), 1, 1, facecolor=BEAR_COLOR, alpha=BEAR_ALPHA, edgecolor="#b5b4ae", lw=0.4)
 
 
 def f_curvas(m, curves, out, cost):
@@ -691,8 +721,10 @@ def f_curvas(m, curves, out, cost):
     ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: num(v, 0)))
     ax.set_ylabel("Valor (inicio = 100, escala log.)")
-    fig.tight_layout(rect=(0, 0.08, 1, 1))
-    legend_below(fig, ax)
+    h, l = ax.get_legend_handles_labels()
+    fig.tight_layout(rect=(0, 0.12, 1, 1))
+    fig.legend(h + [bear_patch()], l + [BEAR_LABEL], loc="lower center", ncol=3, frameon=False,
+               bbox_to_anchor=(0.5, -0.02))
     out.figure(fig, "curvas_de_valor", f"Evolución del valor de cada cartera fuera de muestra, con costes de {cost} pb por lado.",
                "Las zonas grises son los mercados bajistas de SPY.")
     dd = 100 * (eq / eq.cummax() - 1)
@@ -705,11 +737,13 @@ def f_curvas(m, curves, out, cost):
         ax.set_title(NAMES[a], fontsize=9, loc="left")
         ax.set_ylabel("Caída (%)")
         comma_axis(ax)
-    handles = [plt.Rectangle((0, 0), 1, 1, color="#8a8984", alpha=0.45, lw=0),
-               plt.Line2D([], [], color=COLOR["SPY"], ls=":", lw=1.2)]
+    # La muestra de "cartera" lleva los tres colores de los paneles, para no confundirla con el gris de las bandas.
+    cartera = tuple(plt.Rectangle((0, 0), 1, 1, color=COLOR[a], alpha=0.45, lw=0) for a in ARMS[:3])
+    handles = [cartera, plt.Line2D([], [], color=COLOR["SPY"], ls=":", lw=1.2), bear_patch()]
     fig.tight_layout(rect=(0, 0.05, 1, 1))
-    fig.legend(handles, ["Cartera analizada", "SPY (referencia)"], loc="lower center", ncol=2, frameon=False,
-               bbox_to_anchor=(0.5, -0.01))
+    fig.legend(handles, ["Caída de la cartera de cada panel", "SPY (referencia)", BEAR_LABEL], loc="lower center",
+               ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.01), handlelength=2.6,
+               handler_map={tuple: HandlerTuple(ndivide=None, pad=0)})
     out.figure(fig, "caidas", f"Caída de cada cartera respecto a su máximo previo, con costes de {cost} pb por lado.",
                "Las zonas grises son los mercados bajistas de SPY.")
 
