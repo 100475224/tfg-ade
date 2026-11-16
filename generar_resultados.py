@@ -638,7 +638,7 @@ def t_pruebas(rows, out, cost):
                       "Diferencia de rentab. anualizada (pt)": num(100 * q["diff"], 2),
                       "t de Newey-West": num(q["t"]),
                       "IC 95 % bootstrap (pt)": f"[{num(100 * q['lo'], 1)}; {num(100 * q['hi'], 1)}]",
-                      "Prob. de diferencia positiva (%)": num(100 * q["p"], 0),
+                      "Réplicas con diferencia positiva (%)": num(100 * q["p"], 0),
                       "Años en que gana": f"{q['wins']} de {q['years']}",
                       "IC excluye 0": sig})
     out.table(pd.DataFrame(table), "pruebas_diferencias",
