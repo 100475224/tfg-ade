@@ -1,0 +1,28 @@
+{
+  "descargado_utc": "2026-12-02T17:12:22.326611+00:00",
+  "fuente": "Yahoo Finance via yfinance",
+  "ticker": "RSP",
+  "descripcion": "Invesco S&P 500 Equal Weight ETF",
+  "periodo": {
+    "start": "2005-01-01",
+    "end_exclusivo": "2025-01-01"
+  },
+  "auto_adjust": false,
+  "campos": [
+    "Adj Close",
+    "Close",
+    "Volume"
+  ],
+  "sha256": "d2229313cf7d1e371cfc23776e29b8eabc5aee489ae1f1dbc5a2fe039fe49b0a",
+  "n_bytes": 273837,
+  "versiones": {
+    "python": "3.14.5",
+    "pandas": "3.0.6",
+    "yfinance": "1.7.0"
+  },
+  "rango_real": {
+    "primera_fecha": "2005-01-03",
+    "ultima_fecha": "2024-12-31",
+    "n_filas": 5033
+  }
+}
