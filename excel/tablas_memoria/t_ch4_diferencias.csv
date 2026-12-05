@@ -1,0 +1,9 @@
+Comparación;Diferencia (pp);*t* de Newey‑West;IC al 95 % (pp);Réplicas positivas (%);Significativa
+Momentum frente a SPY;3,05;1,77;-0,2 a 6,6;97;No
+Cruce frente a SPY;-2,62;-1,42;-8,3 a 3,0;18;No
+Control frente a SPY;5,04;3,98;2,3 a 8,0;100;Sí
+RSP frente a SPY;-0,74;-0,26;-3,5 a 2,3;31;No
+Momentum frente al control;-1,99;-1,30;-5,4 a 1,2;12;No
+Cruce frente al control;-7,66;-2,83;-15,1 a -0,8;1;Sí
+Control frente a RSP;5,78;9,33;4,7 a 7,0;100;Sí
+Momentum frente al cruce;5,67;2,59;0,2 a 11,9;98;Sí

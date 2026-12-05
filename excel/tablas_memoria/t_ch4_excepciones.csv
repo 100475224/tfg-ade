@@ -1,0 +1,11 @@
+Cartera;Histórico: excepciones;Histórico: *z*;Paramétrico: excepciones;Paramétrico: *z*
+*Al 95 % (214,0 esperadas)*;;;;
+Cruce de medias;186;-1,96;203;-0,77
+Momentum;179;-2,45;178;-2,52
+Control;199;-1,05;182;-2,24
+SPY;201;-0,91;174;-2,80
+*Al 99 % (42,8 esperadas)*;;;;
+Cruce de medias;47;0,65;98;8,48
+Momentum;44;0,19;83;6,18
+Control;47;0,65;86;6,64
+SPY;42;-0,12;92;7,56

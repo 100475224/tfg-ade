@@ -1,0 +1,7 @@
+Cartera y ventana;Rentabilidad anualizada (%);Ratio de Sharpe;Alfa de Jensen (%);Estadístico *t* del alfa
+Cruce de medias (ventana creciente);8,51;0,67;0,03;0,02
+Cruce de medias (ventana móvil);9,47;0,73;0,55;0,35
+Momentum (ventana creciente);16,06;0,86;2,69;1,59
+Momentum (ventana móvil);16,40;0,86;2,71;1,51
+Control;17,15;0,90;2,93;2,44
+SPY;13,62;0,76;No aplica;No aplica
